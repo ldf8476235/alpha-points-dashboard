@@ -1,0 +1,5 @@
+{
+  "name": "Alpha Points Dashboard",
+  "description": "A dashboard for tracking and submitting Binance activity points with data visualization.",
+  "requestFramePermissions": []
+}
