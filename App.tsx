@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { TrendingUp, Gift, AlertCircle, CheckCircle2, Plus, ArrowLeft, Save, Settings } from 'lucide-react';
+import { TrendingUp, Gift, AlertCircle, CheckCircle2, Plus, ArrowLeft, Save, Settings, Sun, Moon, ChevronDown } from 'lucide-react';
 import { Label, Input, Button, Modal } from './components/ui';
-import { submitReport, fetchDashboardData } from './services/api';
+import { submitReport, fetchDashboardData, saveDefaultSource, fetchDefaultSources } from './services/api';
 import { SubmitPayload, UserData, DailyReport } from './types';
 
 // Helper to format date as MM/DD
@@ -33,7 +33,13 @@ const generateDateColumns = (): DateColumn[] => {
   return columns;
 };
 
-const AVATARS = ['🦁', '🐼', '🐯', '🦄', '🐷', '🦊', '🐨', '🐰', '🐸', '🐵', '🐔', '🐧'];
+const AVATARS = [
+  '🦁', '🐯', '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼',
+  '🐨', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🐣',
+  '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🪲',
+  '🐞', '🦋', '🐌', '🐢', '🐍', '🦎', '🦖', '🦕', '🐙', '🦑',
+  '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🦈', '🐊', '🦭', '🐪'
+];
 
 // Special avatar mapping
 const SPECIAL_AVATARS: Record<string, string> = {
@@ -42,8 +48,6 @@ const SPECIAL_AVATARS: Record<string, string> = {
   "陈泽天": "🐯",
   "吴桂英": "🦄"
 };
-
-const getRandomAvatar = () => AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
 // --- Edit User View Component ---
 interface EditUserViewProps {
@@ -58,6 +62,7 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
   const [targetDaily, setTargetDaily] = useState<string>('17');
   const [dailyPoints, setDailyPoints] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [editStatus, setEditStatus] = useState<{ type: 'success' | 'error' | null, text: string }>({ type: null, text: '' });
 
   // Initialize with user history
   useEffect(() => {
@@ -82,9 +87,38 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
 
   const handleSave = async () => {
     setIsSaving(true);
-    // Pass the dailyPoints map directly to parent
-    await onSave(dailyPoints);
-    setIsSaving(false);
+    setEditStatus({ type: null, text: '' });
+    const defaultSource = parseFloat(targetDaily);
+    let defaultSaved = false;
+    let pointsSaved = false;
+
+    try {
+      if (!isNaN(defaultSource)) {
+        const res = await saveDefaultSource({
+          username: user.username,
+          defaultSource
+        });
+        if (!res || res.code !== 200) {
+          throw new Error(res?.msg || '保存预期日得分失败');
+        }
+        setDefaultSourceMap(prev => ({ ...prev, [user.username]: defaultSource }));
+        defaultSaved = true;
+      }
+
+      // Pass the dailyPoints map directly to parent
+      await onSave(dailyPoints);
+      pointsSaved = true;
+      setEditStatus({ type: 'success', text: '保存成功' });
+    } catch (error) {
+      console.error("Failed to save default source or daily points", error);
+      if (defaultSaved && !pointsSaved) {
+        setEditStatus({ type: 'error', text: '预期日得分已保存，但每日积分保存失败，请重试' });
+      } else {
+        setEditStatus({ type: 'error', text: '保存失败，请重试' });
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Dates are already generated Newest -> Oldest in historyDates.
@@ -96,7 +130,7 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
       <div className="flex items-center justify-between mb-8">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-[#848e9c] hover:text-[#EAECEF] transition-colors group"
+          className="flex items-center gap-2 text-muted hover:text-primary transition-colors group"
         >
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           <span className="text-lg">Back to Matrix</span>
@@ -104,25 +138,25 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
 
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-2xl font-bold text-white">{user.username}</div>
-            <div className="text-[#FCD535] font-mono font-bold">当前总分: {currentTotal}</div>
+            <div className="text-2xl font-bold text-primary">{user.username}</div>
+            <div className="text-accent font-mono font-bold">当前总分: {currentTotal}</div>
           </div>
-          <div className="w-12 h-12 rounded-full bg-[#FCD535] flex items-center justify-center text-3xl border-4 border-[#1e2329] shadow-lg">
+          <div className="w-12 h-12 rounded-full bg-accent text-inverse flex items-center justify-center text-3xl border-4 border-base shadow-lg">
             {user.avatar}
           </div>
         </div>
       </div>
 
       {/* Main Edit Area */}
-      <div className="bg-[#1e2329] border border-[#2b3139] rounded-xl p-8 shadow-2xl space-y-8">
+      <div className="bg-surface border border-base rounded-xl p-8 shadow-2xl space-y-8 transition-colors duration-300">
 
         {/* Top Controls Row */}
-        <div className="flex flex-col md:flex-row gap-8 justify-between items-start md:items-end border-b border-[#2b3139] pb-8">
+        <div className="flex flex-col md:flex-row gap-8 justify-between items-start md:items-end border-b border-base pb-8">
           {/* Target Daily Section */}
           <div className="w-full md:w-auto space-y-3">
             <div className="flex items-center gap-3">
               <Label htmlFor="targetDaily">预期日得分 (Target Daily)</Label>
-              <span className="px-2 py-0.5 rounded text-[10px] bg-[#FCD535]/10 text-[#FCD535] border border-[#FCD535]/20">
+              <span className="px-2 py-0.5 rounded text-[10px] bg-accent-soft text-accent border border-accent-soft">
                 规则计算器 (Rules)
               </span>
             </div>
@@ -131,16 +165,16 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
                 id="targetDaily"
                 value={targetDaily}
                 onChange={(e) => setTargetDaily(e.target.value)}
-                className="w-32 font-mono text-xl text-center font-bold !bg-black/20"
+                className="w-32 font-mono text-xl text-center font-bold"
               />
               <button
                 onClick={() => setTargetDaily('17')}
-                className="text-[#FCD535] text-sm hover:underline underline-offset-4"
+                className="text-accent text-sm hover:underline underline-offset-4"
               >
                 设为平均值
               </button>
             </div>
-            <p className="text-xs text-[#848e9c]">推演假设：未来 15 天每天都获得此分数 (若无空投扣减)。</p>
+            <p className="text-xs text-muted">推演假设：未来 15 天每天都获得此分数 (若无空投扣减)。</p>
           </div>
 
           {/* Action Buttons */}
@@ -156,20 +190,27 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
           </div>
         </div>
 
+        {editStatus.text && (
+          <div className={`p-3 rounded-lg text-sm flex items-center gap-2 ${editStatus.type === 'success' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+            {editStatus.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {editStatus.text}
+          </div>
+        )}
+
         {/* History List */}
         <div className="space-y-4">
-          <h3 className="text-lg font-medium text-[#EAECEF]">修正过去 15 天每日积分</h3>
+          <h3 className="text-lg font-medium text-primary">修正过去 15 天每日积分</h3>
 
           <div className="flex flex-col gap-3">
             {datesToRender.map((date) => (
-              <div key={date} className="group flex items-center gap-4 bg-black/20 p-3 rounded-lg border border-transparent hover:border-[#2b3139] transition-colors max-w-xl">
-                <div className="text-sm text-[#848e9c] font-mono group-hover:text-[#FCD535] transition-colors w-24 text-center">{date}</div>
+              <div key={date} className="group flex items-center gap-4 bg-soft p-3 rounded-lg border border-transparent hover:border-base transition-colors max-w-xl">
+                <div className="text-sm text-muted font-mono group-hover:text-accent transition-colors w-24 text-center">{date}</div>
                 <input
                   type="number"
                   step="1"
                   value={dailyPoints[date] || ''}
                   onChange={(e) => setDailyPoints(prev => ({ ...prev, [date]: e.target.value }))}
-                  className="flex-1 bg-[#2b3139] border border-transparent focus:border-[#FCD535] text-white rounded px-4 py-2 text-center font-bold font-mono focus:outline-none transition-all"
+                  className="flex-1 bg-input border border-transparent focus:border-accent text-primary rounded px-4 py-2 text-center font-bold font-mono focus:outline-none transition-all"
                 />
               </div>
             ))}
@@ -184,6 +225,22 @@ const EditUserView: React.FC<EditUserViewProps> = ({ user, onBack, onSave, histo
 const App: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    const stored = localStorage.getItem('alpha_theme');
+    if (stored === 'light' || stored === 'dark') return stored;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  });
+  const [avatarAssignments, setAvatarAssignments] = useState<Record<string, string>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const stored = localStorage.getItem('alpha_avatar_map');
+      return stored ? JSON.parse(stored) : {};
+    } catch (e) {
+      console.warn('Failed to parse avatar map', e);
+      return {};
+    }
+  });
 
   // State for form
   const [username, setUsername] = useState<string>('');
@@ -196,6 +253,25 @@ const App: React.FC = () => {
   // Table Data
   const [tableData, setTableData] = useState<UserData[]>([]);
   const [scoreSortDirection, setScoreSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [showHistoryColumns, setShowHistoryColumns] = useState(true);
+  const [defaultSourceMap, setDefaultSourceMap] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.remove('theme-light', 'theme-dark');
+    document.body.classList.add(`theme-${theme}`);
+    localStorage.setItem('alpha_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('alpha_avatar_map', JSON.stringify(avatarAssignments));
+    } catch (e) {
+      console.warn('Failed to persist avatar map', e);
+    }
+  }, [avatarAssignments]);
+
+  const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
 
   const dateColumns = useMemo(() => generateDateColumns(), []);
 
@@ -208,6 +284,11 @@ const App: React.FC = () => {
     });
     return data;
   }, [tableData, scoreSortDirection]);
+
+  const visibleDateColumns = useMemo(
+    () => (showHistoryColumns ? dateColumns : []),
+    [showHistoryColumns, dateColumns]
+  );
 
   // Filter only history dates for the form
   const historyDates = useMemo(() =>
@@ -227,8 +308,44 @@ const App: React.FC = () => {
     }
   };
 
+  const loadDefaultSources = async () => {
+    const list = await fetchDefaultSources();
+    const map: Record<string, number> = {};
+    list.forEach(item => {
+      if (item.username) {
+        map[item.username] = item.defaultSource;
+      }
+    });
+    setDefaultSourceMap(map);
+  };
+
   // Process API data: Convert Date-based array to User-based array
   const processApiData = (apiData: DailyReport[]): UserData[] => {
+    const usedAvatars = new Set<string>();
+    const newAssignments: Record<string, string> = { ...avatarAssignments };
+
+    const getAvatarForUser = (username: string): string => {
+      const special = SPECIAL_AVATARS[username];
+      if (special) {
+        usedAvatars.add(special);
+        newAssignments[username] = special;
+        return special;
+      }
+
+      const existing = newAssignments[username];
+      if (existing && !usedAvatars.has(existing)) {
+        usedAvatars.add(existing);
+        return existing;
+      }
+
+      const available = AVATARS.find(av => !usedAvatars.has(av));
+      const chosen = available || AVATARS[(username.charCodeAt(0) + username.length) % AVATARS.length];
+
+      newAssignments[username] = chosen;
+      usedAvatars.add(chosen);
+      return chosen;
+    };
+
     const userMap: Record<string, UserData> = {};
 
     apiData.forEach(day => {
@@ -244,7 +361,8 @@ const App: React.FC = () => {
             airdrop: 0, // Default 0
             historyMap: {},
             // Use special avatar if defined, otherwise random
-            avatar: SPECIAL_AVATARS[u.user] || getRandomAvatar()
+            avatar: getAvatarForUser(u.user),
+            defaultSource: defaultSourceMap[u.user] ?? 17
           };
         }
 
@@ -259,17 +377,24 @@ const App: React.FC = () => {
     });
 
     // Convert map to array, sort by source desc, and assign rank
-    return Object.values(userMap)
+    const processed = Object.values(userMap)
       .map(u => ({
         ...u,
         source: Math.round(u.source * 100) / 100 // Round to 2 decimals
       }))
       .sort((a, b) => b.source - a.source)
       .map((u, i) => ({ ...u, rank: i + 1 }));
+
+    if (JSON.stringify(newAssignments) !== JSON.stringify(avatarAssignments)) {
+      setAvatarAssignments(newAssignments);
+    }
+
+    return processed;
   };
 
   // Initial Data Load
   useEffect(() => {
+    loadDefaultSources();
     loadDashboardData();
 
     // Check local storage for username
@@ -397,21 +522,30 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0e11] text-[#EAECEF] font-sans selection:bg-[#FCD535] selection:text-[#1e2329]">
+    <div className="min-h-screen bg-page text-primary font-sans transition-colors duration-300">
 
       {/* Top Navigation Bar */}
-      <nav className="border-b border-[#2b3139] bg-[#181a20] px-6 py-4 sticky top-0 z-40">
+      <nav className="border-b border-base bg-nav px-6 py-4 sticky top-0 z-40 transition-colors duration-300">
         <div className="max-w-[1920px] mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             {/* <div className="bg-[#FCD535] p-1.5 rounded text-[#1e2329] font-bold text-xl leading-none">
               B
             </div> */}
-            <h1 className="text-xl font-bold tracking-tight text-[#EAECEF]">Alpha Points Dashboard</h1>
+            <h1 className="text-xl font-bold tracking-tight text-primary">Alpha Points Dashboard</h1>
           </div>
           <div className="flex items-center gap-6">
-            <div className="hidden md:flex text-sm text-[#848e9c] font-mono">
+            <div className="hidden md:flex text-sm text-muted font-mono">
               T+15 Trend Forecaster
             </div>
+            <Button
+              variant="outline"
+              onClick={toggleTheme}
+              className="h-10 px-3 text-sm"
+              title={theme === 'light' ? '切换到深色模式' : '切换到明亮模式'}
+            >
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              <span>{theme === 'light' ? '暗色' : '明亮'}</span>
+            </Button>
           </div>
         </div>
       </nav>
@@ -431,21 +565,21 @@ const App: React.FC = () => {
           <div className="animate-in fade-in slide-in-from-left-4 duration-300">
             {/* Header Section with enhanced styling */}
             <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
-              <div className="flex items-center gap-5">
-                <div className="relative group">
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-[#FCD535] to-[#f0b90b] rounded-xl blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
-                  <div className="relative p-3 bg-[#1e2329] border border-[#2b3139] rounded-xl shadow-inner">
-                    <TrendingUp className="w-8 h-8 text-[#FCD535]" />
+            <div className="flex items-center gap-5">
+              <div className="relative group">
+                <div className="absolute -inset-0.5 bg-gradient-to-r from-[#FCD535] to-[#f0b90b] rounded-xl blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
+                  <div className="relative p-3 bg-surface border border-base rounded-xl shadow-inner transition-colors duration-300">
+                    <TrendingUp className="w-8 h-8 text-accent" />
                   </div>
                 </div>
                 <div>
-                  <h2 className="text-3xl font-extrabold text-[#EAECEF] tracking-tight leading-tight">
+                  <h2 className="text-3xl font-extrabold text-primary tracking-tight leading-tight">
                     全域趋势推演
                   </h2>
                   <div className="flex items-center gap-3 text-sm mt-1.5">
-                    <span className="font-mono font-bold text-[#FCD535] tracking-wider text-xs uppercase">Global Forecast Matrix</span>
-                    <span className="w-px h-3 bg-[#474d57]"></span>
-                    <span className="text-[#848e9c]">T+15 滚动预测模型</span>
+                    <span className="font-mono font-bold text-accent tracking-wider text-xs uppercase">Global Forecast Matrix</span>
+                    <span className="w-px h-3" style={{ backgroundColor: 'var(--border-strong)' }}></span>
+                    <span className="text-muted">T+15 滚动预测模型</span>
                   </div>
                 </div>
               </div>
@@ -460,40 +594,48 @@ const App: React.FC = () => {
             </div>
 
             {/* Sub-header / Description text update */}
-            <div className="mb-4">
-              <p className="text-[#848e9c] text-sm">过去 15 天明细</p>
+            <div className="mb-4 flex items-center gap-3">
+              <p className="text-muted text-sm">过去 15 天明细</p>
+              <Button
+                variant="outline"
+                className="h-9 px-3 text-sm"
+                onClick={() => setShowHistoryColumns(prev => !prev)}
+              >
+                <ChevronDown className={`w-4 h-4 transition-transform ${showHistoryColumns ? 'rotate-180' : ''}`} />
+                <span>{showHistoryColumns ? '收起历史' : '展开历史'}</span>
+              </Button>
             </div>
 
             {/* Dashboard Table */}
-            <div className="bg-[#1e2329] rounded-xl border border-[#2b3139] overflow-hidden shadow-2xl">
+            <div className="bg-surface rounded-xl border border-base overflow-hidden shadow-2xl transition-colors duration-300">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse" style={{ minWidth: 'max-content' }}>
                   <thead>
-                    <tr className="bg-[#2b3139] text-[#848e9c]">
+                    <tr className="bg-contrast text-muted transition-colors duration-300">
                       {/* Fixed Columns Headers */}
                       {/* Rank Column: Left 0, Width 64px */}
-                      <th className="sticky left-0 z-20 bg-[#2b3139] p-4 text-center text-[15px] w-16 border-b border-r border-[#474d57]/30">序号</th>
+                      <th className="sticky left-0 z-20 bg-contrast p-4 text-center text-[15px] w-16 border-b border-r border-base border-opacity-40">序号</th>
 
                       {/* Name Column: Left 64, Width 100px */}
-                      <th className="sticky left-16 z-20 bg-[#2b3139] p-4 text-center text-[15px] w-[130px] min-w-[120px] border-b border-r border-[#474d57]/30">账户名称</th>
+                      <th className="sticky left-16 z-20 bg-contrast p-4 text-center text-[15px] w-[130px] min-w-[120px] border-b border-r border-base border-opacity-40">账户名称</th>
 
                       {/* Today Points (Daily) Column: Left 164, Width 100px */}
-                      <th className="sticky left-[164px] z-20 bg-[#2b3139] p-4 text-center text-[15px] w-[130px] min-w-[120px] border-b border-r border-[#474d57]/30">
+                      <th className="sticky left-[164px] z-20 bg-contrast p-4 text-center text-[15px] w-[130px] min-w-[120px] border-b border-r border-base border-opacity-40">
                         <button
                           type="button"
                           onClick={() => setScoreSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
-                          className="flex flex-col items-center w-full gap-1 text-[#EAECEF] bg-transparent hover:text-white focus:outline-none"
+                          className="flex flex-col items-center w-full gap-1 text-primary bg-transparent hover:text-primary focus:outline-none"
                         >
                           <span className="flex items-center gap-1">
                             今日总积分
-                            <span className="text-xs text-[#FCD535]">{scoreSortDirection === 'asc' ? '↑' : '↓'}</span>
+                            <span className="text-xs text-accent">{scoreSortDirection === 'asc' ? '↑' : '↓'}</span>
                           </span>
                           {/* <span className="text-[10px] opacity-60">Daily</span> */}
                         </button>
                       </th>
 
                       {/* Total Points (Source) Column: Left 264 (164+100), Width 120px */}
-                      <th className="sticky left-[264px] z-20 bg-[#2b3139] p-4 text-center text-[15px] w-[120px] min-w-[120px] border-b border-[#474d57]/30 shadow-[4px_0_12px_-4px_rgba(0,0,0,0.5)]">
+                      <th className="sticky left-[264px] z-20 bg-contrast p-4 text-center text-[15px] w-[120px] min-w-[120px] border-b border-base border-opacity-40 shadow-[4px_0_12px_-4px_var(--table-header-shadow)]">
                         <div className="flex flex-col text-center items-center">
                           <span>T+1 Forecast</span>
                           {/* <span className="text-xs opacity-60 text-[#FCD535]">T+1 Forecast</span> */}
@@ -501,71 +643,74 @@ const App: React.FC = () => {
                       </th>
 
                       {/* Dynamic Date Columns Headers */}
-                      {dateColumns.map((col, idx) => (
-                        <th key={idx} className={`p-4 text-center text-[15px] min-w-[80px] border-b border-[#474d57]/30 ${idx < 1 ? 'bg-[#2b3139]/50' : ''} ${idx === dateColumns.length - 1 ? 'pr-8' : ''}`}>
+                      {visibleDateColumns.map((col, idx) => (
+                        <th key={idx} className={`p-4 text-center text-[15px] min-w-[80px] border-b border-strong border-opacity-40 ${idx < 1 ? 'bg-contrast' : ''} ${idx === dateColumns.length - 1 ? 'pr-8' : ''}`}>
                           <div className="flex flex-col">
-                            <span className="text-[#EAECEF] font-bold">{col.label}</span>
+                            <span className="text-primary font-bold">{col.label}</span>
                             <span className="text-[10px] opacity-60 scale-90">{col.type === 'forecast' ? 'T+1' : ''}</span>
                           </div>
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#2b3139]">
+                  <tbody className="divide-y divide-base divide-opacity-40">
                     {sortedTableData.length === 0 ? (
                       <tr>
-                        <td colSpan={dateColumns.length + 4} className="p-8 text-center text-[#848e9c]">
+                        <td colSpan={visibleDateColumns.length + 4} className="p-8 text-center text-muted">
                           Loading data...
                         </td>
                       </tr>
                     ) : (
                       sortedTableData.map((row, idx) => {
                         const todayTotal = Math.round(((row.source ?? 0)) * 100) / 100;
-                        const tPlusOneForecast = Math.round((todayTotal + 17) * 100) / 100;
+                        const forecastDates = historyDates.slice(0, 14);
+                        const defaultSource = defaultSourceMap[row.username] ?? row.defaultSource ?? 17;
+                        const last14Sum = forecastDates.reduce((sum, label) => sum + (row.historyMap?.[label] ?? 0), 0);
+                        const tPlusOneForecast = Math.round((last14Sum + defaultSource) * 100) / 100;
                         const displayRank = idx + 1;
 
                         return (
                           <tr
                             key={idx}
                             onClick={() => setSelectedUser(row)}
-                            className="hover:bg-[#2b3139]/50 transition-colors group text-center cursor-pointer"
+                            className="hover:bg-hover transition-colors group text-center cursor-pointer"
                           >
                             {/* Fixed Columns Body */}
-                            <td className="sticky left-0 z-10 bg-[#1e2329] group-hover:bg-[#252a30] p-4 text-[#848e9c] text-[15px] border-r border-[#474d57]/30">
+                            <td className="sticky left-0 z-10 bg-surface group-hover:bg-hover p-4 text-muted text-[15px] border-r border-base">
                               {displayRank}
                             </td>
 
-                            <td className="sticky left-16 z-10 bg-[#1e2329] group-hover:bg-[#252a30] px-3 py-4 text-[15px] text-white border-r border-[#474d57]/30">
+                            <td className="sticky left-16 z-10 bg-surface group-hover:bg-hover px-3 py-4 text-[15px] text-primary border-r border-base">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 min-w-[2rem] rounded-full flex items-center justify-center text-lg bg-[#111418] border border-[#2b3139] shadow-inner">
-                                  {row.avatar || getRandomAvatar()}
+                                <div className="w-8 h-8 min-w-[2rem] rounded-full flex items-center justify-center text-lg bg-avatar border border-base shadow-inner">
+                                  {row.avatar || '🙂'}
                                 </div>
                                 <span className="text-base font-bold tracking-tight truncate max-w-[50px]">{row.username}</span>
                               </div>
                             </td>
 
                             {/* Today Points (Daily) summed from backend history */}
-                            <td className="sticky left-[164px] z-10 bg-[#1e2329] group-hover:bg-[#252a30] p-4 text-center border-r border-[#474d57]/30">
-                              <span className="text-[#FCD535] text-[15px] font-bold">{todayTotal}</span>
+                            <td className="sticky left-[164px] z-10 bg-surface group-hover:bg-hover p-4 text-center border-r border-base">
+                              <span className="text-accent text-[15px] font-bold">{todayTotal}</span>
                             </td>
 
                             {/* Total Points (Source) + Forecast T+1 */}
-                            <td className="sticky left-[264px] z-10 bg-[#1e2329] group-hover:bg-[#252a30] p-4 text-center border-r border-[#474d57]/30 shadow-[4px_0_12px_-4px_rgba(0,0,0,0.5)]">
-                              <span className="text-[#EAECEF] text-[15px]">
+                            <td className="sticky left-[264px] z-10 bg-surface group-hover:bg-hover p-4 text-center border-r border-base shadow-[4px_0_12px_-4px_var(--table-header-shadow)]">
+                              <span className="text-primary text-[15px]">
                                 {tPlusOneForecast}
                               </span>
-                              {row.airdrop === 1 && <Gift className="w-3 h-3 text-[#FCD535] inline-block ml-1 align-top" />}
+                              {row.airdrop === 1 && <Gift className="w-3 h-3 text-accent inline-block ml-1 align-top" />}
                             </td>
 
                             {/* Dynamic Date Columns Body */}
-                            {dateColumns.map((col, colIdx) => {
+                            {visibleDateColumns.map((col, colIdx) => {
                               let val = row.historyMap?.[col.label];
 
                               return (
-                                <td key={colIdx} className={`p-4 text-center text-[15px] text-[#848e9c] border-r border-[#474d57]/10 ${colIdx === dateColumns.length - 1 ? 'pr-8' : ''}`}>
+                                <td key={colIdx} className={`p-4 text-center text-[15px] text-muted border-r border-base ${colIdx === visibleDateColumns.length - 1 ? 'pr-8' : ''}`}>
                                   {val !== undefined ? (
                                     <div className="flex flex-col items-center justify-center">
-                                      <span className="text-[#EAECEF]">{val}</span>
+                                      <span className="text-primary">{val}</span>
                                     </div>
                                   ) : (
                                     <span className="opacity-20">-</span>
@@ -582,7 +727,7 @@ const App: React.FC = () => {
               </div>
 
               {/* Footer Legend */}
-              <div className="p-4 bg-[#181a20] border-t border-[#2b3139] flex items-center gap-6 text-xs text-[#848e9c]">
+              <div className="p-4 bg-nav border-t border-base flex items-center gap-6 text-xs text-muted transition-colors duration-300">
                 <div className="flex items-center gap-2">
                   {/* <TrendingUp className="w-4 h-4 text-green-500" /> */}
                   {/* <span>= 暴涨日 (Boom)</span> */}
@@ -618,19 +763,19 @@ const App: React.FC = () => {
             <div className="flex justify-between items-center mb-2">
               <Label htmlFor="points">过去15天每天积分</Label>
               <div className="flex items-center gap-2">
-                <span className="text-[#848e9c] text-xs">当前总分:</span>
-                <span className="text-[#FCD535] font-mono font-bold text-lg">{total}</span>
+                <span className="text-muted text-xs">当前总分:</span>
+                <span className="text-accent font-mono font-bold text-lg">{total}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
               {historyDates.map((date) => (
                 <div key={date} className="flex flex-col gap-1">
-                  <label className="text-xs text-[#848e9c] font-mono pl-1">{date}</label>
+                  <label className="text-xs text-muted font-mono pl-1">{date}</label>
                   <input
                     type="number"
                     step="1"
-                    className="w-full bg-[#2b3139] border border-transparent focus:border-[#FCD535] text-white rounded px-3 py-2 text-sm focus:outline-none transition-all placeholder-[#474d57] font-mono"
+                    className="w-full bg-input border border-transparent focus:border-accent text-primary rounded px-3 py-2 text-sm focus:outline-none transition-all placeholder-muted font-mono"
                     placeholder="17"
                     value={dailyPoints[date] || ''}
                     onChange={(e) => handlePointChange(date, e.target.value)}

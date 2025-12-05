@@ -7,6 +7,16 @@ export interface SubmitPayload {
   reportDate?: string; // Optional date field "MM-DD"
 }
 
+export interface SaveSourcePayload {
+  username: string;
+  defaultSource: number;
+}
+
+export interface DefaultSourceSetting {
+  username: string;
+  defaultSource: number;
+}
+
 export interface UserData {
   rank?: number;
   username: string;
@@ -18,6 +28,7 @@ export interface UserData {
   // Map of "MM/DD" -> point value
   historyMap?: Record<string, number>; 
   avatar?: string; // Emoji avatar
+  defaultSource?: number;
 }
 
 export interface ApiResponse {

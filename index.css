@@ -1,0 +1,221 @@
+:root {
+  --bg-page: #0b0e11;
+  --bg-nav: #181a20;
+  --bg-surface: #1e2329;
+  --bg-contrast: #2b3139;
+  --bg-input: #2b3139;
+  --bg-soft: rgba(255, 255, 255, 0.04);
+  --hover-surface: #252a30;
+  --text-primary: #eaecef;
+  --text-muted: #848e9c;
+  --text-inverse: #1e2329;
+  --accent: #fcd535;
+  --accent-strong: #f0b90b;
+  --accent-soft: rgba(252, 213, 53, 0.12);
+  --accent-border-soft: rgba(252, 213, 53, 0.25);
+  --border-base: #2b3139;
+  --border-strong: #474d57;
+  --avatar-bg: #111418;
+  --table-header-shadow: rgba(0, 0, 0, 0.5);
+  --overlay: rgba(0, 0, 0, 0.7);
+  --input-placeholder: #474d57;
+  --shadow-strong: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  --scroll-track: #1e293b;
+  --scroll-thumb: #475569;
+  --scroll-thumb-hover: #64748b;
+}
+
+body.theme-light {
+  --bg-page: #f6f8fb;
+  --bg-nav: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-contrast: #f1f5f9;
+  --bg-input: #f8fafc;
+  --bg-soft: rgba(15, 23, 42, 0.04);
+  --hover-surface: #eef2f7;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --text-inverse: #0b0f19;
+  --accent: #fcd535;
+  --accent-strong: #f0b90b;
+  --accent-soft: rgba(252, 213, 53, 0.12);
+  --accent-border-soft: rgba(252, 213, 53, 0.32);
+  --border-base: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --avatar-bg: #e2e8f0;
+  --table-header-shadow: rgba(15, 23, 42, 0.15);
+  --overlay: rgba(0, 0, 0, 0.35);
+  --input-placeholder: #94a3b8;
+  --shadow-strong: 0 10px 30px -12px rgba(15, 23, 42, 0.18);
+  --scroll-track: #e2e8f0;
+  --scroll-thumb: #cbd5e1;
+  --scroll-thumb-hover: #94a3b8;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--text-inverse);
+}
+
+.bg-page {
+  background-color: var(--bg-page);
+}
+
+.bg-nav {
+  background-color: var(--bg-nav);
+}
+
+.bg-surface {
+  background-color: var(--bg-surface);
+}
+
+.bg-contrast {
+  background-color: var(--bg-contrast);
+}
+
+.bg-hover {
+  background-color: var(--hover-surface);
+}
+
+.bg-input {
+  background-color: var(--bg-input);
+}
+
+.bg-soft {
+  background-color: var(--bg-soft);
+}
+
+.bg-overlay {
+  background-color: var(--overlay);
+}
+
+.bg-avatar {
+  background-color: var(--avatar-bg);
+}
+
+.bg-accent {
+  background-color: var(--accent);
+  color: var(--text-inverse);
+}
+
+.bg-accent-strong {
+  background-color: var(--accent-strong);
+}
+
+.bg-accent-soft {
+  background-color: var(--accent-soft);
+}
+
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-accent {
+  color: var(--accent);
+}
+
+.text-inverse {
+  color: var(--text-inverse);
+}
+
+.border-base {
+  border-color: var(--border-base);
+}
+
+.border-accent {
+  border-color: var(--accent);
+}
+
+.border-strong {
+  border-color: var(--border-strong);
+}
+
+.border-accent-soft {
+  border-color: var(--accent-border-soft);
+}
+
+.shadow-strong {
+  box-shadow: var(--shadow-strong);
+}
+
+.placeholder-muted::placeholder {
+  color: var(--input-placeholder);
+}
+
+.hover\:bg-hover:hover {
+  background-color: var(--hover-surface);
+}
+
+.hover\:text-primary:hover {
+  color: var(--text-primary);
+}
+
+.hover\:text-accent:hover {
+  color: var(--accent);
+}
+
+.hover\:bg-accent-strong:hover {
+  background-color: var(--accent-strong);
+}
+
+.hover\:border-base:hover {
+  border-color: var(--border-base);
+}
+
+.group:hover .group-hover\:bg-hover {
+  background-color: var(--hover-surface);
+}
+
+.group:hover .group-hover\:text-accent {
+  color: var(--accent);
+}
+
+.focus\:border-accent:focus {
+  border-color: var(--accent);
+}
+
+/* Scrollbars */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+/* Number input tweaks */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield;
+}
