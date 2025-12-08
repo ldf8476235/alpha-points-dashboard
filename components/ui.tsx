@@ -7,8 +7,8 @@ export const Card: React.FC<{ children: React.ReactNode; className?: string }> =
   </div>
 );
 
-export const Label: React.FC<{ htmlFor: string; children: React.ReactNode }> = ({ htmlFor, children }) => (
-  <label htmlFor={htmlFor} className="block text-sm font-medium text-muted mb-2">
+export const Label: React.FC<{ htmlFor: string; children: React.ReactNode; className?: string }> = ({ htmlFor, children, className = '' }) => (
+  <label htmlFor={htmlFor} className={`block text-sm font-medium text-muted mb-2 ${className}`}>
     {children}
   </label>
 );

@@ -1,7 +1,7 @@
 
 export interface SubmitPayload {
   username: string;
-  source: number;
+  source?: number;
   balance: number;
   airdrop: number; // 0 or 1
   reportDate?: string; // Optional date field "MM-DD"
@@ -26,7 +26,7 @@ export interface UserData {
   airdrop: number;
   timestamp?: string;
   // Map of "MM/DD" -> point value
-  historyMap?: Record<string, number>; 
+  historyMap?: Record<string, number>;
   avatar?: string; // Emoji avatar
   defaultSource?: number;
 }
@@ -52,4 +52,17 @@ export interface GetDataResponse {
   code: number;
   msg: string;
   data: DailyReport[];
+}
+
+export interface AirdropItem {
+  token: string;
+  points: string | number;
+  amount: string | number;
+  date: string; // yyyy-mm-dd
+  time: string;
+}
+
+export interface AirdropApiResponse {
+  airdrops: AirdropItem[];
+  [key: string]: any;
 }
